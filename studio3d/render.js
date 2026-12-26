@@ -1,0 +1,9 @@
+// node render.js --stills dir t,t,...  (action times)  |  node render.js --seg from to file.mp4 [scale]  |  node render.js --meta file.json
+const{chromium}=require('playwright'),{spawn}=require('child_process'),fs=require('fs');
+(async()=>{const[, ,m,a,b,c,sc]=process.argv,s=await require('./srv')(__dirname),br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await br.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',x=>{const t=x.text();if(x.type()=='error'||/THREE|ERROR/.test(t))console.log(t.slice(0,600))});
+p.setDefaultTimeout(0);await p.goto(`http://127.0.0.1:${s.address().port}/index.html`);const done=async()=>{await br.close();s.close()};
+if(m=='--meta'){fs.writeFileSync(a,JSON.stringify(await p.evaluate('META')));return done()}
+await p.evaluate(x=>init(x),+(m=='--stills'?c||.4:sc||.75));const shot=async n=>Buffer.from((await p.evaluate(n=>frame(n),n)).split(',')[1],'base64');
+if(m=='--stills'){fs.mkdirSync(a,{recursive:true});const ck=await p.evaluate('META.clock');console.log('frames',ck.length);for(const t of b.split(',').map(Number)){const n=ck.findIndex(q=>q>=t-1e-6);if(n<0)continue;const T0=Date.now();fs.writeFileSync(`${a}/${t.toFixed(2).padStart(5,'0')}.jpg`,await shot(n));if(process.env.V)console.log(t,n,Date.now()-T0)}return done()}
+const f=spawn('ffmpeg',['-y','-v','error','-f','image2pipe','-c:v','mjpeg','-r','30','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-x264-params','keyint=30',c],{stdio:['pipe','inherit','inherit']});const N=Math.min(+b,await p.evaluate('N'));
+for(let n=+a;n<N;n++){if(!f.stdin.write(await shot(n)))await new Promise(r=>f.stdin.once('drain',r));if((n-a)%30==0)console.log(n)}f.stdin.end();f.on('close',done)})();

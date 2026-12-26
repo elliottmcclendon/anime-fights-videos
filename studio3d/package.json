@@ -1,0 +1,1 @@
+{"name":"studio3d","private":true,"scripts":{"build":"esbuild main.js --bundle --outfile=bundle.js --log-level=error"},"dependencies":{"three":"0.188.0","@pixiv/three-vrm":"3.7.0","@pmndrs/assets":"1.7.0","esbuild":"*"}}
